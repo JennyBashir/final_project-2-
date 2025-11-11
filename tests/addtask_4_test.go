@@ -162,6 +162,7 @@ func TestAddTask(t *testing.T) {
 		{"today", "Шмитнес", "", ""},
 	}
 	check()
+	FullNextDate = true
 	if FullNextDate {
 		tbl = []task{
 			{"20240129", "Сходить в магазин", "", "w 1,3,5"},
