@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"time"
 
@@ -53,17 +54,18 @@ func checkDate(task *db.Task) error {
 	return nil
 }
 
-func writeJson(w http.ResponseWriter, data any) {
+func writeJson(w http.ResponseWriter, data any, i int) {
 	w.Header().Set("Content-Type", "application/json; charset=UTF-8")
+	w.WriteHeader(i)
 
 	resp, err := json.Marshal(data)
 	if err != nil {
-		http.Error(w, "couldn't convert the response to json", http.StatusInternalServerError)
+		log.Printf("Marshal error: %v", err)
 		return
 	}
 	_, err = w.Write(resp)
 	if err != nil {
-		http.Error(w, "couldn't send reply", http.StatusInternalServerError)
+		log.Printf("couldn't send reply: %v", err)
 		return
 	}
 }
@@ -74,32 +76,36 @@ func addTaskHandler(w http.ResponseWriter, r *http.Request) {
 
 	_, err := buf.ReadFrom(r.Body)
 	if err != nil {
-		writeJson(w, map[string]string{"error": "couldn't read the request body"})
+		log.Printf("read body error:%v", err)
+		writeJson(w, map[string]string{"error": "couldn't read the request body"}, http.StatusBadRequest)
 		return
 	}
 
 	err = json.Unmarshal(buf.Bytes(), &task)
 	if err != nil {
-		writeJson(w, map[string]string{"error": "couldn't read the request"})
+		log.Printf("unmarshal error:%v", err)
+		writeJson(w, map[string]string{"error": "couldn't read the request"}, http.StatusBadRequest)
 		return
 	}
 
 	if task.Title == "" {
-		writeJson(w, map[string]string{"error": "the title is not specified"})
+		writeJson(w, map[string]string{"error": "the title is not specified"}, http.StatusBadRequest)
 		return
 	}
 
 	err = checkDate(&task)
 	if err != nil {
-		writeJson(w, map[string]string{"error": "incorrect request format"})
+		log.Printf("checkDate error:%v", err)
+		writeJson(w, map[string]string{"error": "incorrect request format"}, http.StatusBadRequest)
 		return
 	}
 
 	id, err := db.AddTask(&task)
 	if err != nil {
-		writeJson(w, map[string]string{"error": "couldn't add a task to the database"})
+		log.Printf("AddTask error: %v", err)
+		writeJson(w, map[string]string{"error": "couldn't add a task to the database"}, http.StatusInternalServerError)
 		return
 	}
 
-	writeJson(w, map[string]string{"id": fmt.Sprintf("%d", id)})
+	writeJson(w, map[string]string{"id": fmt.Sprintf("%d", id)}, http.StatusOK)
 }

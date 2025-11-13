@@ -26,7 +26,7 @@ func addTask(t *testing.T, task task) string {
 
 func getTasks(t *testing.T, search string) []map[string]string {
 	url := "api/tasks"
-	Search = true
+
 	if Search {
 		url += "?search=" + search
 	}

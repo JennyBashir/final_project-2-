@@ -2,6 +2,7 @@ package db
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -121,7 +122,7 @@ func GetTask(id string) (*Task, error) {
 	var date, title, comment, repeat string
 
 	err = row.Scan(&iD, &date, &title, &comment, &repeat)
-	if err == sql.ErrNoRows {
+	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("task not found")
 	}
 	if err != nil {
